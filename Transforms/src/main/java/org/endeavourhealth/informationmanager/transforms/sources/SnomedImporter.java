@@ -75,6 +75,9 @@ public class SnomedImporter implements TTImport {
   public static final String[] substitutions = {
     ".*\\\\HISTORY\\\\.*\\\\SnomedCT_UKClinicalRF2_.*\\\\Resources\\\\QueryTable\\\\xres2_SNOMEDQueryTable_.*\\.txt",
   };
+  public static final String[] history = {
+    ".*\\\\HISTORY\\\\.*\\\\SnomedCT_UKClinicalRF2_.*\\\\Resources\\\\HistorySubstitutionTable\\\\xres2_HistorySubstitutionTable_Concepts_.*\\.txt",
+  };
   public static final String[] attributeRanges = {
     ".*\\\\CLINICAL\\\\.*\\\\SnomedCT_InternationalRF2_.*\\\\Snapshot\\\\Refset\\\\Metadata\\\\der2_ssccRefset_MRCMAttributeRangeSnapshot_INT_.*\\.txt",
   };
@@ -124,6 +127,7 @@ public class SnomedImporter implements TTImport {
   @Override
   public void importData(TTImportConfig config) throws ImportException {
     validateFiles(config.getFolder());
+    validateMultiFiles(config.getFolder());
     conceptMap = new HashMap<>();
     try (TTManager dmanager = new TTManager()) {
       document = dmanager.createDocument();
@@ -147,7 +151,8 @@ public class SnomedImporter implements TTImport {
       importRelationshipFiles(config.getFolder());
       //createPropertyIsas();
       //inferAttributes(document);
-      importSubstitution(config.getFolder());
+      //importSubstitution(config.getFolder());
+      importHistory(config.getFolder());
       importDmdContents(config.getFolder());
       importVmp(config.getFolder());
       importAmp(config.getFolder());
@@ -244,6 +249,42 @@ public class SnomedImporter implements TTImport {
     conceptMap.put(root.getIri(), root);
 
   }
+
+  private void importHistory(String path) throws IOException {
+    int i = 0;
+    for (String relationshipFile : history) {
+      Path file = ImportUtils.findFilesForId(path, relationshipFile).get(0);
+      LOG.info("Processing history substitutions in {}", file.getFileName().toString());
+      try (BufferedReader reader = new BufferedReader(new FileReader(file.toFile()))) {
+        reader.readLine(); // NOSONAR - Skip header
+        String line = reader.readLine();
+        while (line != null && !line.isEmpty()) {
+          String[] fields = line.split("\t");
+          String supertype = fields[2];
+          String subtype= fields[0];
+          String newStatus= fields[3];
+          int ambiguity= Integer.parseInt(fields[5]);
+          if (newStatus.equals("0")&&ambiguity <3&&!subtype.equals(supertype)){
+              TTEntity subEntity = conceptMap.get(subtype);
+              if (subEntity == null) {
+                subEntity = new TTEntity().setIri(SN + subtype)
+                  .setName(fields[7])
+                  .addType(iri(IM.CONCEPT))
+                  .setStatus(iri(IM.INACTIVE))
+                  .setCode(subtype)
+                  .setScheme(iri(NAMESPACE.SNOMED));
+                conceptMap.put(subtype, subEntity);
+                document.addEntity(subEntity);
+              }
+            subEntity.addObject(iri(IM.SUBSUMED_BY),iri(SN + supertype));
+          }
+          line = reader.readLine();
+        }
+      }
+    }
+    LOG.info("Imported {} subsumed concepts", i);
+  }
+
 
 
   private void importSubstitution(String path) throws IOException {
@@ -508,17 +549,18 @@ public class SnomedImporter implements TTImport {
     refsetMap = new HashMap<>();
     for (String usageFile : usage_clinical) {
       List<Path> paths = ImportUtils.findFilesForId(path, usageFile);
-      Path file = paths.get(0);
-      LOG.info("Processing usages in {}", file.getFileName().toString());
-      try (BufferedReader reader = new BufferedReader(new FileReader(file.toFile()))) {
-        reader.readLine();     // NOSONAR - Skip header
-        String line = reader.readLine();
-        while (line != null && !line.isEmpty()) {
-          processClinicalUsageLine(line);
-          i++;
-          line = reader.readLine();
-        }
+      for (Path file : paths) {
+        LOG.info("Processing usages in {}", file.getFileName().toString());
+        try (BufferedReader reader = new BufferedReader(new FileReader(file.toFile()))) {
+          reader.readLine();     // NOSONAR - Skip header
+          String line = reader.readLine();
+          while (line != null && !line.isEmpty()) {
+            processClinicalUsageLine(line);
+            i++;
+            line = reader.readLine();
+          }
 
+        }
       }
     }
     LOG.info("Imported {} usages", i);
@@ -528,9 +570,17 @@ public class SnomedImporter implements TTImport {
     String[] fields = line.split("\t");
     TTEntity c = conceptMap.get(fields[0]);
     try {
-      Integer usage = Integer.parseInt(fields[1]);
+      if (fields[2].equals("*")) return;
+      Integer usage = Integer.parseInt(fields[2]);
+      Integer already=0;
+      if (c.get(iri(IM.USAGE_TOTAL)) != null) {
+        already = c.get(iri(IM.USAGE_TOTAL)).asLiteral().intValue();
+      }
+      usage= usage+already;
       c.set(iri(IM.USAGE_TOTAL), TTLiteral.literal(usage));
-    } catch (NumberFormatException ignored) {
+    }
+    catch (NumberFormatException ignored) {
+
     }
 
   }
@@ -816,10 +866,13 @@ public class SnomedImporter implements TTImport {
   }
 
   public void validateFiles(String inFolder) {
-    ImportUtils.validateFiles(inFolder, usage_clinical, concepts, descriptions,
-      relationships, refsets, attributeRanges, attributeDomains, substitutions, dmd_vmp, dmd_amp, dmd_form, dmd_route,
-      dmd_vpi, usage_clinical, usage_drug, pcdClusters);
+    ImportUtils.validateFiles(inFolder,concepts, descriptions,
+      relationships, refsets, attributeRanges, attributeDomains, substitutions, history,dmd_vmp, dmd_amp, dmd_form, dmd_route,
+      dmd_vpi, usage_drug, pcdClusters);
 
+  }
+  public void validateMultiFiles(String inFolder) {
+    ImportUtils.validateMultipleFiles(inFolder,usage_clinical);
   }
 
   @Override

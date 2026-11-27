@@ -46,6 +46,24 @@ public class ImportUtils {
     if (exit.get())
       System.exit(-1);
   }
+  public static void validateMultipleFiles(String path, String[]... values) {
+    AtomicBoolean exit = new AtomicBoolean(false);
+    Arrays.stream(values).sequential().forEach(fileArray ->
+      Arrays.stream(fileArray).sequential().forEach(file -> {
+          try {
+            findFilesForId(path, file);
+          } catch (IOException e) {
+            LOG.info("Error finding file [{}]", file);
+            System.err.println(e.getMessage());
+            exit.set(true);
+          }
+        }
+      )
+    );
+
+    if (exit.get())
+      System.exit(-1);
+  }
 
   /**
    * Finds a file for a folder and file name pattern

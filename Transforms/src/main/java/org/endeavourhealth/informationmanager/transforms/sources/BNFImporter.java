@@ -32,15 +32,15 @@ public class BNFImporter implements TTImport {
 
   private TTDocument document;
   private TTManager manager;
-  private final Map<String, Set<String>> bnfCodeToSnomed = new HashMap<>();
+  private final Map<String, Set<String>> presentationToSnomed = new HashMap<>();
   private final Map<String, TTEntity> codeToEntity = new HashMap<>();
   private final Map<String, Set<String>> setToSnomed = new HashMap<>();
   private final ImportMaps importMaps = new ImportMaps();
   private final Map<String,Set<String>> vmpToSnomed= new HashMap<>();
   private final Map<String, Set<String>> bnfToVmp= new HashMap<>();
   private final Map<String,Set<String>> vmpToAmp = new HashMap<>();
-  private final Map<String, Set<String>> bnfToSnomed = new HashMap<>();
-  private final Map<String,Set<String>> snomedToBnf = new HashMap<>();
+  private final Map<String, Set<String>> bnfSetToSnomed = new HashMap<>();
+
 
 
   private final String topFolder = NAMESPACE.BNF + "BNFValueSets";
@@ -51,7 +51,7 @@ public class BNFImporter implements TTImport {
   };
 
   public static final String[] bnf_codes = {
-    ".*\\\\BNFMaps\\\\.*_BNF_Code_Information.csv"
+    ".*\\\\BNFMaps\\\\bnf_code_current.*\\.csv"
   };
 
   public static final String[] bnf_vmp = {
@@ -97,21 +97,24 @@ public class BNFImporter implements TTImport {
         String line=reader.readLine();
         while (line!= null) {
           String[] fields= line.split("\\|");
-          String vmp=NAMESPACE.SNOMED+fields[2];
-          String amp=NAMESPACE.SNOMED+fields[0];
+          String vmp=fields[2];
+          String amp=fields[0];
+          if (amp.length()<4||vmp.length()<4){
+            System.out.println("Empty amp or vmp found for line "+line);
+          }
           vmpToAmp.computeIfAbsent(vmp, set-> new HashSet<>()).add(amp);
           line=reader.readLine();
         }
       }
     }
-    for (String bnf: bnfToSnomed.keySet()) {
+    for (String bnf: bnfSetToSnomed.keySet()) {
       Set<String> amps = new HashSet<>();
-      for (String vmp : bnfToSnomed.get(bnf)) {
+      for (String vmp : bnfSetToSnomed.get(bnf)) {
         if (vmpToAmp.containsKey(vmp)) {
           amps.addAll(vmpToAmp.get(vmp));
         }
       }
-      bnfToSnomed.get(bnf).addAll(amps);
+      bnfSetToSnomed.get(bnf).addAll(amps);
     }
   }
 
@@ -127,10 +130,10 @@ public class BNFImporter implements TTImport {
           if (fields.length>1&&fields[1].length()>5){
             String bnf=fields[1];
             String vmp=fields[0];
-            bnf=NAMESPACE.BNF+"BNF_"+bnf;
-            vmp=NAMESPACE.SNOMED+vmp;
-            bnfToSnomed.computeIfAbsent(bnf, set-> new HashSet<>()).add(vmp);
-            snomedToBnf.computeIfAbsent(vmp, set-> new HashSet<>()).add(bnf);
+            if (vmp.length()<4){
+              System.out.println("Empty vmp found for line "+line);
+            }
+            bnfSetToSnomed.computeIfAbsent(NAMESPACE.BNF+"BNF_"+bnf, set-> new HashSet<>()).add(vmp);
           }
           line= reader.readLine();
         }
@@ -145,20 +148,25 @@ public class BNFImporter implements TTImport {
     int i=0;
     for (String setIri: setToSnomed.keySet()){
       String bnf=setIri;
-      if (bnfToSnomed.get(bnf)==null){
+      if (bnfSetToSnomed.get(bnf)==null){
         if (bnf.endsWith("0"))
           bnf=bnf+"0";
         else bnf=bnf.substring(0,bnf.length()-1)+"0"+bnf.substring(bnf.length()-1);
       }
-      if (bnfToSnomed.get(bnf)==null) continue;
-      setToSnomed.get(setIri).addAll(bnfToSnomed.get(bnf));
+      if (bnfSetToSnomed.get(bnf)==null){
+        continue;
+      }
+      setToSnomed.get(setIri).addAll(bnfSetToSnomed.get(bnf));
     }
     for (TTEntity entity: document.getEntities()){
       String setIri= entity.getIri();
       if (setToSnomed.get(setIri)!=null) {
         for (String snomed : setToSnomed.get(setIri)) {
+          if (snomed.length()<4){
+            System.out.println("Empty snomed found for set "+setIri);
+          }
               entity.addObject(iri(IM.ENTAILED_MEMBER), new TTNode()
-                .set(iri(IM.IS), iri(snomed))
+                .set(iri(IM.IS), iri(NAMESPACE.SNOMED+snomed))
                 .set(iri(IM.ENTAILMENT), TTLiteral.literal("<<")));
         }
       }
@@ -260,67 +268,89 @@ public class BNFImporter implements TTImport {
 
   private void processMapLine(String line) {
     String[] fields = line.split("\t");
-    if (fields.length > 8)  // remove ampps
+    String type=fields[1];
+    if (!type.equals("VMP")&&!type.equals("AMP"))
       return;
     String bnfCode = fields[2];
     String bnfName = fields[3];
-    String snomed = NAMESPACE.SNOMED+ fields[4];
+    String snomed = fields[4];
+    if (snomed.length()<4)
+      System.out.println("Empty snomed found for line "+line);
     if (snomed.contains(" "))
       LOG.error("bad snomed [" + snomed + "]");
     else {
       if (bnfName.equals("") && (bnfCode.equals("")))
         return;
       if (!bnfCode.equals(""))
-        bnfCodeToSnomed.computeIfAbsent(bnfCode, s -> new HashSet<>()).add(snomed);
+        presentationToSnomed.computeIfAbsent(bnfCode, s -> new HashSet<>()).add(snomed);
       else {
         String pseudoCode = "bnf_" + bnfName.replace(" ", "");
-        bnfCodeToSnomed.computeIfAbsent(pseudoCode, s -> new HashSet<>()).add(snomed);
+        presentationToSnomed.computeIfAbsent(pseudoCode, s -> new HashSet<>()).add(snomed);
       }
     }
 
   }
 
   private void processCodeLine(String[] fields) {
-    String chapter = fields[0];
-    String chapterCode = fields[1];
-    String section = fields[2];
-    String sectionCode = fields[3];
-    String paragraph = fields[4];
-    String paragraphCode = fields[5];
-    String subparagraph = fields[6];
-    String subparagraphCode = fields[7];
-    String presentation = fields[12];
-    String presentationCode = fields[13];
+    String chapter = fields[1];
+    String chapterCode = fields[2];
+    String section = fields[3];
+    String sectionCode = fields[4];
+    String paragraph = fields[5];
+    String paragraphCode = fields[6];
+    String subparagraph = fields[7];
+    String subparagraphCode = fields[8];
+    String presentation = fields[13];
+    String presentationCode = fields[14];
+    String setIri=null;
+    if (subparagraphCode.equals(paragraphCode))
+      subparagraphCode=null;
+    if (paragraphCode.equals(sectionCode)) {
+      paragraphCode = null;
+    }
     int chapterDot = Integer.parseInt(chapterCode);
     int chapLength = chapterCode.length();
-    String sectionDot = chapterDot + "." + Integer.parseInt(sectionCode.substring(chapLength));
-    int sectionLengh = sectionCode.length();
-    String paraDot = sectionDot + "." + Integer.parseInt(paragraphCode.substring(sectionLengh));
-    int paraLength = paragraphCode.length();
-    String subParaDot = paraDot + "." + Integer.parseInt(subparagraphCode.substring(paraLength));
-    String workingCode = presentationCode;
-    if (bnfCodeToSnomed.get(workingCode) == null) {
-      workingCode = "bnf_" + presentation.replace(" ", "");
-    }
-    if (bnfCodeToSnomed.get(workingCode) == null) {
-      return;
-    }
     if (codeToEntity.get(chapterCode) == null) {
       setNewEntity(chapterCode, chapterDot + " " + chapter + " (BNF folder)", IM.FOLDER.toString(), topFolder, null);
     }
+    String sectionDot = chapterDot + "." + Integer.parseInt(sectionCode.substring(chapLength));
     if (codeToEntity.get(sectionCode) == null) {
-      setNewEntity(sectionCode, sectionDot + " " + section + " (BNF folder)", IM.FOLDER.toString(), NAMESPACE.BNF + "BNF_" + chapterCode, null);
+      String suffix= paragraphCode==null&&subparagraphCode==null ?" (BNF based set)" : " (BNF folder)";
+      String type=paragraphCode==null&&subparagraphCode==null ?IM.CONCEPT_SET.toString() : IM.FOLDER.toString();
+      setNewEntity(sectionCode, sectionDot + " " + section + suffix, type, NAMESPACE.BNF + "BNF_" + chapterCode, null);
     }
-    if (codeToEntity.get(paragraphCode) == null) {
-      setNewEntity(paragraphCode, paraDot + " " + paragraph + " (BNF based set)", IM.CONCEPT_SET.toString(), NAMESPACE.BNF + "BNF_" + sectionCode, null);
+    setIri = codeToEntity.get(sectionCode).getIri();
+    int sectionLength = sectionCode.length();
+    if (paragraphCode!=null) {
+      String paraDot = sectionDot + "." + Integer.parseInt(paragraphCode.substring(sectionLength));
+      if (codeToEntity.get(paragraphCode) == null) {
+        setNewEntity(paragraphCode, paraDot + " " + paragraph + " (BNF based set)", IM.CONCEPT_SET.toString(), NAMESPACE.BNF + "BNF_" + sectionCode, null);
+      }
+      setIri = codeToEntity.get(paragraphCode).getIri();
+      if (subparagraphCode != null) {
+        int paraLength = paragraphCode.length();
+        String subParaDot = paraDot + "." + Integer.parseInt(subparagraphCode.substring(paraLength));
+        if (codeToEntity.get(subparagraphCode) == null) {
+          setNewEntity(subparagraphCode, subParaDot + " " + subparagraph + " (BNF based set)", IM.CONCEPT_SET.toString(), null, NAMESPACE.BNF + "BNF_" + paragraphCode);
+        }
+        setIri = codeToEntity.get(subparagraphCode).getIri();
+      }
     }
-    if (codeToEntity.get(subparagraphCode) == null) {
-      setNewEntity(subparagraphCode, subParaDot + " " + subparagraph + " (BNF based set)", IM.CONCEPT_SET.toString(), null, NAMESPACE.BNF + "BNF_" + paragraphCode);
+    String workingCode = presentationCode;
+    if (presentationToSnomed.get(workingCode) == null) {
+      workingCode = "bnf_" + presentation.replace(" ", "");
     }
-    Set<String> snomeds = bnfCodeToSnomed.get(workingCode);
+    if (presentationToSnomed.get(workingCode) == null) {
+      return;
+    }
+
+
+    Set<String> snomeds = presentationToSnomed.get(workingCode);
     if (snomeds != null) {
-      String setIri= codeToEntity.get(subparagraphCode).getIri();
       for (String snomed : snomeds) {
+        if (snomed.length()<4){
+          System.out.println("Empty snomed found for presentation "+workingCode);
+        }
         setToSnomed.computeIfAbsent(setIri,s-> new HashSet<>()).add(snomed);
       }
 
