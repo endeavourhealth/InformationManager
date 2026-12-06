@@ -17,10 +17,14 @@ import org.endeavourhealth.informationmanager.transforms.models.TTImport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.endeavourhealth.imapi.model.tripletree.TTIriRef.iri;
 
@@ -32,6 +36,7 @@ public class SmartLifeImporter implements TTImport {
 	private static final String[] uuidLabels = {".*\\\\EQD\\\\uuidLabels.properties"};
 	private static final String[] autoNamedSets = {".*\\\\EQD\\\\AutoNamedSets.txt"};
 	private static final String[] autoNamedClauses = {".*\\\\EQD\\\\AutoNamedClauses.txt"};
+	private static final String[] libraryRefsets = {".*\\\\Smartlife\\\\LibraryRefsets.txt"};
 	private static final String[] indicators = {
 		".*\\\\Smartlife\\\\Indicator-query.txt"
 	};
@@ -43,8 +48,11 @@ public class SmartLifeImporter implements TTImport {
 	@Override
 	public void importData(TTImportConfig config) throws ImportException {
     ThreadContext.setUserGraphs(List.of(GRAPH.IM, GRAPH.SMARTLIFE));
-
-
+		try {
+			importLibraryRefsets(config.getFolder());
+		} catch (Exception e){
+			throw new ImportException("Unable to import library refsets",e);
+		}
 		try {
 			Path zip = ImportUtils.findFileForId(config.getFolder(), libraries[0]);
 			ZipUtils.unzipFile(zip.getFileName().toString(), zip.getParent().toString());
@@ -98,7 +106,36 @@ public class SmartLifeImporter implements TTImport {
 		}
 	}
 
+	private void importLibraryRefsets(String path) throws IOException {
+		int i = 0;
+		Map<String,TTEntity> refsetMap = new HashMap<>();
+		for (String library : libraryRefsets) {
+			List<Path> paths = ImportUtils.findFilesForId(path, library);
+			for (Path file : paths) {
+				LOG.info("Processing usages in {}", file.getFileName().toString());
+				try (BufferedReader reader = new BufferedReader(new FileReader(file.toFile()))) {
+					String line = reader.readLine();
+					while (line != null && !line.isEmpty()) {
+						processLibraryRefsetLine(line,refsetMap);
+						i++;
+						line = reader.readLine();
+					}
 
+				}
+			}
+		}
+		LOG.info("Imported {} libraryRefsets", i);
+		EqdToIMQ.setLibraryRefsets(refsetMap);
+	}
+
+	private void processLibraryRefsetLine(String line,Map<String,TTEntity> refsetMap) {
+		String[] fields = line.split("\t");
+		refsetMap.put(fields[1],
+			new TTEntity()
+				.setIri(NAMESPACE.SNOMED+fields[5])
+				.setName(fields[4])
+				.addType(iri(NAMESPACE.IM+fields[6])));
+	}
 
 
 	private void createFolders(TTDocument document) {
@@ -132,7 +169,7 @@ public class SmartLifeImporter implements TTImport {
 
 	@Override
 	public void validateFiles(String inFolder) throws TTFilerException {
-		ImportUtils.validateFiles(inFolder, queries,indicators,uuidLabels);
+		ImportUtils.validateFiles(inFolder, queries,indicators,uuidLabels,libraryRefsets);
 	}
 
 
