@@ -106,6 +106,7 @@ public class SmartLifeImporter implements TTImport {
 		}
 	}
 
+	
 	private void importLibraryRefsets(String path) throws IOException {
 		int i = 0;
 		Map<String,TTEntity> refsetMap = new HashMap<>();
