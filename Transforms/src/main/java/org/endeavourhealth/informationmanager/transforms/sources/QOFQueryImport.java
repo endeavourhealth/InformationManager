@@ -20,7 +20,7 @@ import static org.endeavourhealth.imapi.model.tripletree.TTIriRef.iri;
 public class QOFQueryImport implements TTImport {
 	private static final String[] queries = {".*\\\\QOF"};
 	private static final String[] dataMapFile = {".*\\\\EQD\\\\EqdDataMap.properties"};
-	private static final String[] autoNamedSets = {".*\\\\EQD\\\\AutoNamedSets.txt"};
+	private static final String[] autoNamedSets = {".*\\\\EQD\\\\autonamedSets.txt"};
 	private static final String[] autoNamedClauses = {".*\\\\EQD\\\\AutoNamedClauses.txt"};
 	private static final String[] uuidLabels = {".*\\\\EQD\\\\uuidLabels.properties"};
 	private static final String[] qofRefSets = {".*\\\\QOF\\\\Static_Expanded_cluster_lists_Ruleset-level_adhoc_.*\\.zip"};

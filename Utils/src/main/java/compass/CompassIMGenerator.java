@@ -1,11 +1,9 @@
 package compass;
 
-import org.apache.commons.logging.Log;
 import org.eclipse.rdf4j.query.BindingSet;
 import org.eclipse.rdf4j.query.TupleQuery;
 import org.eclipse.rdf4j.query.TupleQueryResult;
 import org.endeavourhealth.imapi.dataaccess.databases.IMDB;
-import org.endeavourhealth.informationmanager.transforms.sources.SnomedImporter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

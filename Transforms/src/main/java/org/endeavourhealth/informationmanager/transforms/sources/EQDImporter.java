@@ -106,7 +106,7 @@ public class EQDImporter {
 
 
 
-	private void loadAutoNamedSets(String folder, String autoNamedSets) throws IOException {
+	public static void loadAutoNamedSets(String folder, String autoNamedSets) throws IOException {
 		try (BufferedReader reader = new BufferedReader( new FileReader((ImportUtils.findFileForId(folder, autoNamedSets).toFile())))) {
 			String line= reader.readLine();
 			 while (line != null && !line.isEmpty()) {

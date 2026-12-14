@@ -34,7 +34,7 @@ public class SmartLifeImporter implements TTImport {
 	private static final String[] libraries = {".*\\\\Smartlife\\\\Library\\\\Library.zip"};
 	private static final String[] dataMapFile = {".*\\\\EQD\\\\EqdDataMap.properties"};
 	private static final String[] uuidLabels = {".*\\\\EQD\\\\uuidLabels.properties"};
-	private static final String[] autoNamedSets = {".*\\\\EQD\\\\AutoNamedSets.txt"};
+	private static final String[] autoNamedSets = {".*\\\\EQD\\\\autonamedSets.txt"};
 	private static final String[] autoNamedClauses = {".*\\\\EQD\\\\AutoNamedClauses.txt"};
 	private static final String[] libraryRefsets = {".*\\\\Smartlife\\\\LibraryRefsets.txt"};
 	private static final String[] indicators = {
@@ -106,7 +106,7 @@ public class SmartLifeImporter implements TTImport {
 		}
 	}
 
-	
+
 	private void importLibraryRefsets(String path) throws IOException {
 		int i = 0;
 		Map<String,TTEntity> refsetMap = new HashMap<>();

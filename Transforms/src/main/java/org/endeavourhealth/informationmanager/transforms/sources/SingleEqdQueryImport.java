@@ -15,8 +15,10 @@ import org.endeavourhealth.imapi.vocabulary.GRAPH;
 import org.endeavourhealth.imapi.vocabulary.IM;
 import org.endeavourhealth.imapi.vocabulary.NAMESPACE;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -29,6 +31,7 @@ public class SingleEqdQueryImport {
 	private Properties uuidLabels;
 	private final EqdToIMQ converter = new EqdToIMQ(false);
 	private NAMESPACE namespace;
+	private static final String[] autoNamedSets = {".*\\\\EQD\\\\autonamedSets.txt"};
 
 	public void importEqd(String folder,String subFolder,String reportId,NAMESPACE namespace) throws Exception {;
 		Path startDir = Paths.get(subFolder);
@@ -42,6 +45,8 @@ public class SingleEqdQueryImport {
 		dataMap.load(new FileReader(folder+"/EQD/EqdDataMap.properties"));
 		uuidLabels= new Properties();
 		uuidLabels.load(new FileReader(folder+"/EQD/UUIDLabels.properties"));
+		EQDImporter.loadAutoNamedSets(folder,autoNamedSets[0]);
+
 		try (TTManager manager = new TTManager()) {
 			TTDocument document = manager.createDocument();
 			try (Stream<Path> paths = Files.walk(startDir)) {
