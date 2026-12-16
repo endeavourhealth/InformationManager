@@ -63,6 +63,8 @@ public class QImporter implements TTImport {
 
   @Override
   public void importData(TTImportConfig ttImportConfig) throws ImportException {
+    return;
+    /*
 
     try {
       try (TTManager manager = new TTManager()) {
@@ -101,6 +103,8 @@ public class QImporter implements TTImport {
       throw new ImportException(ex.getMessage(), ex);
     }
     LOG.info("Finished importing Q data");
+
+     */
   }
 
   private void importSupersets(TTImportConfig config) throws Exception {
@@ -161,6 +165,7 @@ public class QImporter implements TTImport {
             Set<String> bnfSetMembers = getExpandedMembers(bnfSet);
             addBnfMembers(qSetEntity, bnfSetMembers);
           }
+
           line = reader.readLine();
         }
       }
