@@ -154,6 +154,10 @@ function killGraphDb() {
 }
 
 function zipRepository(zipName) {
+  if (!fs.existsSync(path.join(GRAPHDB_DATA, GRAPH_REPO))) {
+    console.error(`GraphDB repository not found: ${path.join(GRAPHDB_DATA, GRAPH_REPO)} (check GRAPHDB_DATA and GRAPH_REPO)`);
+    process.exit(1);
+  }
   // bsdtar (Windows, macOS) can write zip with -a; elsewhere fall back to zip.
   // On Windows use the system bsdtar explicitly: Git Bash puts GNU tar first on PATH, which can't write zips.
   const tar = isWin ? path.join(env.SystemRoot || process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
@@ -290,16 +294,14 @@ async function main() {
     zipRepository('im-smartlife.zip');
   }
 
-  console.log('Checking');
-
   if (opensearch) {
     await restartGraphDb('OpenSearch load');
 
     console.log('Running OpenSearch');
     javaRun(
       '-cp',
-      'Utils/build/libs/Utils-1.0-SNAPSHOT-all.jar',
-      'org.endeavourhealth.informationmanager.utils.opensearch.Main'
+      'Transforms/build/libs/Transforms-1.0-SNAPSHOT-all.jar',
+      'org.endeavourhealth.informationmanager.transforms.utils.opensearch.SearchSender'
     );
   }
 }
