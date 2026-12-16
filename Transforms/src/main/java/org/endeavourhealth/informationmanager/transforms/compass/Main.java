@@ -1,4 +1,4 @@
-package compass;
+package org.endeavourhealth.informationmanager.transforms.compass;
 
 
 public class Main {

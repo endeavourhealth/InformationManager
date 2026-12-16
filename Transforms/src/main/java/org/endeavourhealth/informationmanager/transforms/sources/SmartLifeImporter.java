@@ -53,12 +53,7 @@ public class SmartLifeImporter implements TTImport {
 		} catch (Exception e){
 			throw new ImportException("Unable to import library refsets",e);
 		}
-		try {
-			Path zip = ImportUtils.findFileForId(config.getFolder(), libraries[0]);
-			ZipUtils.unzipFile(zip.getFileName().toString(), zip.getParent().toString());
-		} catch (IOException e) {
-			throw new ImportException("Unable to unzip smartlife library",e);
-		}
+
 
 		try (TTManager manager = new TTManager()){
 			TTDocument document = manager.createDocument();

@@ -258,7 +258,7 @@ public class CoreQueryImporter implements TTImport {
       .setScheme(NAMESPACE.IM.asIri())
       .set(iri(IM.DEFINITION), TTLiteral.literal(
         new Query()
-          .setName("Main language definition")
+          .setName("SearchSender language definition")
           .setTypeOf(NAMESPACE.IM + "Observation")
           .where(ob->ob
             .setIri(NAMESPACE.IM + "concept")

@@ -8,7 +8,7 @@ import org.junit.runner.RunWith;
 import static org.junit.jupiter.api.Assertions.*;
 
 @RunWith(JUnitPlatform.class)
-class EMISReadMainImportTest {
+class EMISReadSearchSenderImportTest {
 
     private EMISImport transform;
 

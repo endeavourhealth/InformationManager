@@ -1,4 +1,4 @@
-package org.endeavourhealth.informationmanager.utils.opensearch;
+package org.endeavourhealth.informationmanager.transforms.utils.opensearch;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;

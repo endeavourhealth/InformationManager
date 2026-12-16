@@ -1,4 +1,4 @@
-package org.endeavourhealth.informationmanager.utils;
+package org.endeavourhealth.informationmanager.transforms.utils.wiki;
 
 import org.endeavourhealth.informationmanager.transforms.authored.WikiGenerator;
 

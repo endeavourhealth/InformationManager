@@ -1,4 +1,4 @@
-package org.endeavourhealth.informationmanager.utils.opensearch;
+package org.endeavourhealth.informationmanager.transforms.utils.opensearch;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -8,13 +8,6 @@ import jakarta.ws.rs.client.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.endeavourhealth.imapi.model.search.ClauseDocument;
-import org.endeavourhealth.imapi.model.search.ClauseKind;
-import org.endeavourhealth.imapi.model.tripletree.TTEntity;
-import org.endeavourhealth.imapi.model.tripletree.TTValue;
-import org.endeavourhealth.imapi.vocabulary.IM;
-import org.endeavourhealth.imapi.vocabulary.NAMESPACE;
-import org.endeavourhealth.imapi.vocabulary.RDF;
-import org.endeavourhealth.imapi.vocabulary.SHACL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -44,16 +37,15 @@ public class ClauseIndexSender {
 		checkIndexExists();
 		int maxId = 0;
 		target = client.target(osUrl).path("_bulk");
-		Map<String, TTEntity> usedEntities = new UsedEntityCollector().getUsedEntities();
+		Map<String, ClauseDocument> usedEntities = new UsedEntityCollector().getUsedEntities();
 		log.info(" Found {} documents...", usedEntities.size());
 		int mapNumber = 0;
 		int batchSize=0;
 		Map<String, ClauseDocument> batch = new HashMap<>();
-		for (Map.Entry<String, TTEntity> entry : usedEntities.entrySet()) {
+		for (Map.Entry<String, ClauseDocument> entry : usedEntities.entrySet()) {
 			batchSize++;
 			String iri = entry.getKey();
-			TTEntity entity = entry.getValue();
-			ClauseDocument doc = getDocumentFromEntity(entity);
+			ClauseDocument doc= entry.getValue();
 			batch.put(iri, doc);
 			if (batchSize == 1000) {
 				sendToIndex(batch);
@@ -64,58 +56,6 @@ public class ClauseIndexSender {
 		if (batchSize > 0) {
 			sendToIndex(batch);
 		}
-	}
-
-	private ClauseDocument getDocumentFromEntity(TTEntity entity) {
-		ClauseDocument doc = new ClauseDocument();
-		doc.setId(entity.getIri());
-		doc.setLabel(entity.getName());
-		String type= entity.getType().get(0).asIriRef().getIri();
-		if (type.equals(RDF.PROPERTY.toString())){
-			doc.setKind(ClauseKind.PROPERTY);
-		}
-		else if (type.equals(IM.CONCEPT.toString())){
-			doc.setKind(ClauseKind.CONCEPT);
-		}
-		else if (type.equals(SHACL.NODESHAPE.toString())){
-			doc.setKind(ClauseKind.NODE_SHAPE);
-		}
-			doc.setKind(ClauseKind.SET);
-		if (entity.get(IM.IS_MEMBER_OF) != null)
-			for (TTValue bs : entity.get(IM.IS_MEMBER_OF).getElements()) {
-				doc.addMemberOf(bs.asIriRef());
-			}
-		if (entity.get(IM.KEY_TERM) != null)
-			for (TTValue kt: entity.get(IM.KEY_TERM).getElements()){
-				String term=kt.asLiteral().getValue();
-				doc.addTerm(term);
-				doc.addKeyTerm(kt.asLiteral().getValue());
-			}
-		if (entity.get(IM.CODE)!=null){
-			for (TTValue code: entity.get(IM.CODE).getElements()){
-				doc.addKeyTerm(code.asLiteral().getValue());
-			}
-		}
-		if (entity.get(SHACL.PATH)!=null){
-			for (TTValue path: entity.get(SHACL.PATH).getElements()){
-				doc.addPath(path.asLiteral().getValue());
-			}
-		}
-		if (entity.get(IM.HAS_STATUS)!=null){
-			String status = entity.get(IM.HAS_STATUS).asIriRef().getIri();
-			if (status!=null)
-				doc.setStatus(status.equals(IM.ACTIVE.toString()) ? "active" : "inactive");
-		}
-		else
-			doc.setStatus("active");
-		if (entity.get(NAMESPACE.IM+"usedSetCount")!=null){
-			doc.setUsedSetCount(entity.get(NAMESPACE.IM+"usedSetCount").asLiteral().intValue());
-		}
-		if (entity.get(IM.USAGE_TOTAL)!=null){
-			doc.setWeight(entity.get(IM.USAGE_TOTAL).asLiteral().intValue());
-		}
-		return doc;
-
 	}
 
 	private void checkEnvs() {

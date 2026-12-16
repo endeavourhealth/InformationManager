@@ -48,7 +48,7 @@ public class NHSTfcImport implements TTImport {
     nhsTfc = TTIriRef.iri(NAMESPACE.NHS_TFC + "NHSTfc");
     TTEntity nhs = new TTEntity()
       .setIri(nhsTfc.getIri())
-      .setName("Main Specialty and Treatment Function Codes")
+      .setName("SearchSender Specialty and Treatment Function Codes")
       .setScheme(iri(NAMESPACE.NHS_TFC))
       .setCode("0")
       .addType(iri(IM.CONCEPT))

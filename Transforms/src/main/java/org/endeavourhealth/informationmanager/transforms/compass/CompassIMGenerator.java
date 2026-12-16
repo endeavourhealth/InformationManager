@@ -1,4 +1,4 @@
-package compass;
+package org.endeavourhealth.informationmanager.transforms.compass;
 
 import org.eclipse.rdf4j.query.BindingSet;
 import org.eclipse.rdf4j.query.TupleQuery;

@@ -157,8 +157,10 @@ public class QImporter implements TTImport {
           String qSet = fields[0];
           String bnfSet = fields[2];
           TTEntity qSetEntity = manager.getEntity(qSet);
-          Set<String> bnfSetMembers = getExpandedMembers(bnfSet);
-          addBnfMembers(qSetEntity,bnfSetMembers);
+          if (qSetEntity!= null) {
+            Set<String> bnfSetMembers = getExpandedMembers(bnfSet);
+            addBnfMembers(qSetEntity, bnfSetMembers);
+          }
           line = reader.readLine();
         }
       }
@@ -365,6 +367,7 @@ public class QImporter implements TTImport {
       if (qset.getIri().equals("http://apiqcodes.org/qcodes#QPredict_347")) {
         qset.addObject(iri(IM.IS_CONTAINED_IN), iri(NAMESPACE.IM + "EthnicitySets"));
       }
+      System.out.println("Project "+ qset.getIri()+" "+ qset.getName());
       if (idProjectMap.get(id) == null) {
         idProjectMap.put(id, qset);
         projectVersion.put(id, version);
