@@ -137,7 +137,7 @@ public class Preload {
       startGraph(graphdb);
     }
 
-    try (IMDB conn = IMDB.getConnection()) {
+    try (IMDB conn = IMDB.Companion.getConnection()) {
       new RangeInheritor().inheritRanges(conn, GRAPH.IM);
     }
 

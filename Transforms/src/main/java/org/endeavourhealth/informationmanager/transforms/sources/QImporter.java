@@ -203,7 +203,7 @@ public class QImporter implements TTImport {
       
       }
       """.formatted(valueList("set", Set.of(bnfSet)));
-    try (IMDB conn = IMDB.getConnection()) {
+    try (IMDB conn = IMDB.Companion.getConnection()) {
       TupleQuery qry = conn.prepareTupleSparql(spq);
       try (TupleQueryResult rs = qry.evaluate()) {
         while (rs.hasNext()) {
