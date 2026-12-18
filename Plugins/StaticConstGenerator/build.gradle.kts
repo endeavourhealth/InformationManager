@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "org.endeavourhealth.plugins"
-version = "1.6-SNAPSHOT"
+version = "1.7-SNAPSHOT"
 description = "Static Const Generator"
 
 gradlePlugin {
