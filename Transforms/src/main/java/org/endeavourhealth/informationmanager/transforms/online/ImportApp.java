@@ -1,10 +1,10 @@
 package org.endeavourhealth.informationmanager.transforms.online;
 
 import org.endeavourhealth.imapi.filer.TTFilerFactory;
+import org.endeavourhealth.informationmanager.transforms.models.ImportType;
 import org.endeavourhealth.informationmanager.transforms.models.TTImportByType;
 import org.endeavourhealth.informationmanager.transforms.models.TTImportConfig;
 import org.endeavourhealth.informationmanager.transforms.sources.Importer;
-import org.endeavourhealth.imapi.vocabulary.ImportType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -68,9 +68,6 @@ public class ImportApp {
     TTImportByType importer = new Importer();
 
     ImportType importType = ImportType.from(importTypeName);
-
-    if (importType == null)
-      throw new IllegalArgumentException("Unknown import type [" +  importTypeName + "]");
 
     importer.validateByType(importType, cfg.getFolder());
     importer.importByType(importType, cfg);

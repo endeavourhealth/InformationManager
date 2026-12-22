@@ -1,10 +1,6 @@
 package org.endeavourhealth.informationmanager.transforms.sources;
 
-import org.endeavourhealth.informationmanager.transforms.models.ImportException;
-import org.endeavourhealth.informationmanager.transforms.models.TTImport;
-import org.endeavourhealth.informationmanager.transforms.models.TTImportByType;
-import org.endeavourhealth.informationmanager.transforms.models.TTImportConfig;
-import org.endeavourhealth.imapi.vocabulary.ImportType;
+import org.endeavourhealth.informationmanager.transforms.models.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -44,6 +40,7 @@ public class Importer implements TTImportByType {
   private TTImport getImporter(ImportType importType) throws ImportException {
     return switch (importType) {
       case ImportType.SINGLE_FILE -> new SingleFileImporter();
+      case ImportType.CORE_SETS -> new CoreSetImporter();
       case ImportType.QUERY -> new CoreQueryImporter();
       case ImportType.BNF -> new BNFImporter();
       case ImportType.CORE -> new CoreImporter();

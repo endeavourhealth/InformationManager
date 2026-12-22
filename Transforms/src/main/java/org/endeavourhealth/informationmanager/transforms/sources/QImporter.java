@@ -66,6 +66,7 @@ public class QImporter implements TTImport {
     return;
     /*
 
+
     try {
       try (TTManager manager = new TTManager()) {
         manager.setDocument(document);
@@ -103,7 +104,6 @@ public class QImporter implements TTImport {
       throw new ImportException(ex.getMessage(), ex);
     }
     LOG.info("Finished importing Q data");
-
      */
   }
 

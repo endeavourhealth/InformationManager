@@ -1,7 +1,6 @@
 package org.endeavourhealth.informationmanager.transforms.models;
 
 
-import org.endeavourhealth.imapi.vocabulary.ImportType;
 
 import java.util.ArrayList;
 import java.util.List;
