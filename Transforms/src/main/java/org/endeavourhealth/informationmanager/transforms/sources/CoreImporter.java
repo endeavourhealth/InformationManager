@@ -34,7 +34,7 @@ public class CoreImporter implements TTImport {
     ".*\\\\DiscoveryCore\\\\QueryHelpers.json",
     ".*\\\\DiscoveryCore\\\\Sets.json",
     ".*\\\\DiscoveryCore\\\\Sets-KnowDiabetes.json",
-    ".*\\\\DiscoveryCore\\\\PredictSets.json",
+    ".*\\\\DiscoveryCore\\\\PredictorSets.json",
     ".*\\\\FHIR\\\\FHIROntology.json"
   };
 

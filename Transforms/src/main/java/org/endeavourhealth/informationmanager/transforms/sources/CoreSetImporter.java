@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import org.endeavourhealth.imapi.filer.*;
 import org.endeavourhealth.imapi.logic.reasoner.Reasoner;
 import org.endeavourhealth.imapi.model.tripletree.*;
+import org.endeavourhealth.imapi.transforms.SnomedConcept;
 import org.endeavourhealth.imapi.vocabulary.IM;
 import org.endeavourhealth.informationmanager.transforms.models.ImportException;
 import org.endeavourhealth.informationmanager.transforms.models.TTImport;
@@ -29,17 +30,21 @@ import static org.endeavourhealth.imapi.model.tripletree.TTIriRef.iri;
 public class CoreSetImporter implements TTImport {
 	private static final Logger LOG = LoggerFactory.getLogger(CoreImporter.class);
 	private static final String[] lookups = {".*\\\\Ethnicity\\\\Ethnicity_Lookup_v3.txt"};
-	private static final String semanticMapFolder= NAMESPACE.IM + "SemanticMaps";
-	private static final String predictorSemanticMapFolder= NAMESPACE.IM + "EP_SemanticMaps";
-	private final String supersetFolder = NAMESPACE.IM + "QSupersets";
 
 
+/*
 	private static final String[] coreEntities = {
 		".*\\\\DiscoveryCore\\\\Sets.json",
 		".*\\\\DiscoveryCore\\\\Sets-KnowDiabetes.json",
+		".*\\\\DiscoveryCore\\\\PredictorSets.json",
 		".*\\\\FHIR\\\\FHIROntology.json"
 	};
-	private final TTIriRef projectsFolder = TTIriRef.iri(NAMESPACE.IM + "EP_0");
+
+ */
+private static final String[] coreEntities = {
+	".*\\\\DiscoveryCore\\\\PredictorSets.json"
+};
+
 
 	private static final String INFERRED_SUFFIX = "-inferred.json";
 
@@ -91,7 +96,7 @@ public class CoreSetImporter implements TTImport {
 	 */
 	@Override
 	public void importData(TTImportConfig config) throws ImportException {
-		importPredictorSets(config.getFolder());
+
 		try {
 			LOG.info("Generating inferred ontologies...");
 			generateInferred(config);
@@ -122,125 +127,6 @@ public class CoreSetImporter implements TTImport {
 			throw new ImportException(ex.getMessage(), ex);
 		}
 
-	}
-
-	private void importPredictorSets(String sourceFolder) throws ImportException {
-		try {
-			try (TTManager manager = new TTManager()) {
-				TTDocument document = manager.createDocument();
-				addTopFolders(document);
-				Map<String, TTEntity> entities = new HashMap<>();
-				try (BufferedReader reader = new BufferedReader(new FileReader(sourceFolder+"\\DiscoveryCore\\"+"PredictorSets.txt"))) {
-					String line = reader.readLine();
-					int counter = 0;
-					while ((line = reader.readLine()) != null) {
-						line=line.replace("\"","");
-						String[] fields = line.split("\t");
-						String set = fields[0];
-						String setLabel = fields[1];
-						String superset = fields[2];
-						String folder = fields[3];
-						String folderLabel = fields[4];
-						String entailed = fields.length > 5 ? fields[5] : "";
-						String members = fields.length > 6 ? fields[6] : "";
-						TTEntity setEntity= entities.get(set);
-						if(setEntity==null){
-							setEntity= new TTEntity()
-								.setIri(set)
-								.setName(setLabel)
-								.setScheme(iri(NAMESPACE.IM))
-								.addType(iri(IM.CONCEPT_SET));
-							document.addEntity(setEntity);
-							entities.put(set,setEntity);
-						}
-						if (!superset.isEmpty()){
-							setEntity.addObject(iri(IM.IS_SUBSET_OF),iri(superset));
-						}
-						if (!folder.isEmpty()){
-							setEntity.addObject(iri(IM.IS_CONTAINED_IN),iri(folder));
-						}
-						if (!entailed.isEmpty()){
-							setEntity.set(iri(IM.ENTAILED_MEMBER),convertEntailed(entailed));
-						}
-						if (!members.isEmpty()){
-							setEntity.set(iri(IM.HAS_MEMBER),convertMembers(members));
-						}
-						if (!folder.isEmpty()){
-							TTEntity folderEntity= entities.get(folder);
-							if (folderEntity== null){
-								folderEntity= new TTEntity()
-									.setIri(folder)
-									.setName(folderLabel)
-									.addType(iri(IM.FOLDER));
-								folderEntity.addObject(iri(IM.IS_CONTAINED_IN),projectsFolder);
-								entities.put(folder,folderEntity);
-							}
-						}
-					}
-				}
-
-		LOG.info("Filing {}", "predictor sets");
-		try (TTDocumentFiler filer = TTFilerFactory.getDocumentFiler(GRAPH.IM)) {
-			try {
-				filer.fileDocument(document);
-			} catch (TTFilerException | QueryException e) {
-				throw new IOException(e.getMessage());
-			}
-		}
-			} catch (Exception ex) {
-				throw new ImportException(ex.getMessage(), ex);
-			}
-		} catch (Exception ex) {
-			throw new ImportException(ex.getMessage(), ex);
-		}
-	}
-	private TTArray convertMembers(String members){
-		TTArray array = new TTArray();
-		String[] memberSet= members.split("~");
-		for (String member : memberSet){
-			array.add(iri(member));
-		}
-		return array;
-	}
-
-	private TTArray convertEntailed(String entailed){
-		TTArray array = new TTArray();
-		String[] entailedMembers= entailed.split("~");
-		for (String entailedMember : entailedMembers){
-			String entails= entailedMember.split("\\|")[0];
-			String iri= entailedMember.split("\\|")[1];
-			array.add(new TTNode().set(IM.IS,iri(iri)).set(IM.ENTAILMENT,TTLiteral.literal(entails)));
-		}
-		return array;
-	}
-	private void addTopFolders(TTDocument document) {
-		TTEntity folder = new TTEntity()
-			.setIri(NAMESPACE.IM + "EP_0")
-			.addType(iri(IM.FOLDER))
-			.setScheme(NAMESPACE.IM.asIri())
-			.setName("Predictor sets")
-			.setDescription("Folder containing sets that might be used in prediction algorithms");
-		folder.addObject(iri(IM.CONTENT_TYPE), iri(IM.CONCEPT_SET));
-		document.addEntity(folder);
-		folder.set(iri(IM.IS_CONTAINED_IN), TTIriRef.iri(NAMESPACE.IM + "QueryConceptSets"));
-		TTEntity qFolder = new TTEntity()
-			.setIri(predictorSemanticMapFolder)
-			.addType(iri(IM.FOLDER))
-			.setScheme(NAMESPACE.IM.asIri())
-			.setName("Predictor Semantic Maps")
-			.setDescription("Folder containing semantic map defincitions for prediction algorithms");
-		qFolder.addObject(iri(IM.CONTENT_TYPE), iri(IM.SEMANTIC_MAP));
-		document.addEntity(qFolder);
-		qFolder.set(iri(IM.IS_CONTAINED_IN), TTIriRef.iri(semanticMapFolder));
-		qFolder = new TTEntity()
-			.setIri(supersetFolder)
-			.addType(iri(IM.FOLDER))
-			.setScheme(NAMESPACE.IM.asIri())
-			.setName("Q Supersets")
-			.setDescription("Folder containing supersets of Qcode groups");
-		qFolder.addObject(iri(IM.CONTENT_TYPE), iri(IM.CONCEPT_SET));
-		document.addEntity(qFolder);
-		qFolder.set(iri(IM.IS_CONTAINED_IN), projectsFolder);
 	}
 
 

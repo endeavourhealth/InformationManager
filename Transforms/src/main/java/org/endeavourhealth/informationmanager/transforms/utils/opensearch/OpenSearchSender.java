@@ -538,7 +538,7 @@ public class OpenSearchSender {
         if (response.getStatus() == 200) {
           System.out.println("Index " + index + " exists.");
           indexExists = true;
-        } else if (response.getStatus() == 401) {
+        } else if (response.getStatus() == 401||response.getStatus() == 404) {
           System.out.println("Index " + index + " does not exist. ");
         } else {
           throw new IOException("problem checking index exists : " + response.getStatus());
