@@ -488,8 +488,19 @@ public class SnomedImporter implements TTImport {
     String[] fields = line.split("\\|");
     TTEntity amp = conceptMap.get(fields[0]);
     if (amp != null) {
-      if (amp.get(iri(IM.ROLE_GROUP)) == null) {
-        String vmpid = fields[2];
+      String vmpid = fields[2];
+      TTEntity vmp= conceptMap.get(vmpid);
+      if (amp.get(IM.ROLE_GROUP) != null){
+        if (vmp.get(IM.ROLE_GROUP)!=null){
+          int ampGroups= amp.get(IM.ROLE_GROUP).size();
+          int vmpGroups= vmp.get(IM.ROLE_GROUP).size();
+          if (vmpGroups>ampGroups){
+            for (int i=ampGroups; i<vmpGroups; i++)
+              amp.addObject(iri(IM.ROLE_GROUP),vmp.get(IM.ROLE_GROUP).get(i));
+          }
+        }
+      }
+      else if (amp.get(iri(IM.ROLE_GROUP)) == null) {
         if (amp.get(iri(IM.ROLE_GROUP)) == null) {
           setDmdProperties(amp, vmpid);
         }
