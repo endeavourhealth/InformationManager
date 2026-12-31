@@ -135,7 +135,7 @@ public class SnomedImporter implements TTImport {
       TTEntity scheme = dmanager.createNamespaceEntity(
         NAMESPACE.SNOMED,
         "Snomed-CT code scheme and graph",
-        "An international or UK Snomed code scheme and graph. This does not include supplier specfic, local, or Discovery namespace extensions");
+        "An international or UK Snomed code scheme and graph. This does not include supplier specific, local, or Discovery namespace extensions");
       scheme.addObject(iri(IM.IS_CONTAINED_IN),iri(IM.ECL_BUILDER_SCHEMES.toString()));
       document.addEntity(scheme);
       try (TTDocumentFiler filer = TTFilerFactory.getDocumentFiler(GRAPH.IM)) {
@@ -403,7 +403,6 @@ public class SnomedImporter implements TTImport {
       Path file = ImportUtils.findFilesForId(path, conceptFile).get(0);
       LOG.info("Processing concepts in {}", file.getFileName().toString());
       try (BufferedReader reader = new BufferedReader(new FileReader(file.toFile()))) {
-        reader.readLine();     // NOSONAR - Skip header
         String line = reader.readLine();
         while (line != null && !line.isEmpty()) {
           processVmpLine(line);
@@ -467,12 +466,13 @@ public class SnomedImporter implements TTImport {
 
 
   private void importAmp(String path) throws IOException {
+    return;
+    /*
     int i = 0;
     for (String conceptFile : dmd_amp) {
       Path file = ImportUtils.findFilesForId(path, conceptFile).get(0);
       LOG.info("Processing concepts in {}", file.getFileName().toString());
       try (BufferedReader reader = new BufferedReader(new FileReader(file.toFile()))) {
-        reader.readLine();     // NOSONAR - Skip header
         String line = reader.readLine();
         while (line != null && !line.isEmpty()) {
           processAmpLine(line);
@@ -482,11 +482,15 @@ public class SnomedImporter implements TTImport {
       }
     }
     LOG.info("Imported {} concepts", i);
+
+     */
   }
 
   private void processAmpLine(String line) {
     String[] fields = line.split("\\|");
     TTEntity amp = conceptMap.get(fields[0]);
+    if (fields[0].equals("120911000001103"))
+      System.out.println("Found AMP");
     if (amp != null) {
       String vmpid = fields[2];
       TTEntity vmp= conceptMap.get(vmpid);
@@ -495,8 +499,11 @@ public class SnomedImporter implements TTImport {
           int ampGroups= amp.get(IM.ROLE_GROUP).size();
           int vmpGroups= vmp.get(IM.ROLE_GROUP).size();
           if (vmpGroups>ampGroups){
+            List<TTValue> vmpRoleGroups= vmp.get(IM.ROLE_GROUP).getElements();
+            List<TTValue> vmpSorted= new ArrayList<>(vmpRoleGroups);
+            vmpSorted.sort(Comparator.comparingInt(this::getGroupNumber));
             for (int i=ampGroups; i<vmpGroups; i++)
-              amp.addObject(iri(IM.ROLE_GROUP),vmp.get(IM.ROLE_GROUP).get(i));
+              amp.addObject(iri(IM.ROLE_GROUP),vmpSorted.get(i));
           }
         }
       }
@@ -506,6 +513,12 @@ public class SnomedImporter implements TTImport {
         }
       }
     }
+  }
+  private int getGroupNumber(TTValue roleGroup) {
+    TTArray number = roleGroup.asNode().get(IM.GROUP_NUMBER);
+    return number == null || number.isEmpty()
+      ? Integer.MAX_VALUE
+      : number.get(0).asLiteral().intValue();
   }
 
 

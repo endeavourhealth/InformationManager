@@ -34,10 +34,9 @@ public class CoreImporter implements TTImport {
     ".*\\\\DiscoveryCore\\\\QueryHelpers.json",
     ".*\\\\DiscoveryCore\\\\Sets.json",
     ".*\\\\DiscoveryCore\\\\Sets-KnowDiabetes.json",
-    ".*\\\\DiscoveryCore\\\\PredictorSets.json",
     ".*\\\\FHIR\\\\FHIROntology.json"
   };
-
+ //  ".*\\\\DiscoveryCore\\\\PredictorSets.json",  to be added when ready
   private static final String INFERRED_SUFFIX = "-inferred.json";
 
   private static void generateInferred(TTImportConfig config) throws IOException, OWLOntologyCreationException {
